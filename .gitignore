@@ -52,3 +52,26 @@ Thumbs.db
 
 # pip cache (installed as qiblog user)
 backend/.cache/
+
+# 水豚祁 V1/V2 本地归档及运行截图
+/图片资源/
+/frontend/public/games/qi-after-work/v1/
+/frontend/public/games/qi-after-work/v2/
+/frontend/public/games/qi-after-work/assets/
+/frontend/public/games/qi-after-work/characters/
+/frontend/public/games/qi-after-work/collectibles/
+/frontend/public/games/qi-after-work/effects/
+/frontend/public/games/qi-after-work/props/
+/frontend/public/games/qi-after-work/room/
+/frontend/public/games/qi-after-work/ui/
+/frontend/src/views/games/QiAfterWorkRoomView.vue
+/frontend/src/views/games/qi-after-work/components/
+/frontend/src/views/games/qi-after-work/composables/
+/frontend/src/views/games/qi-after-work/data/
+/frontend/src/views/games/qi-after-work/v1/
+/frontend/src/views/games/qi-after-work/v2/
+/scripts/qi_after_work_slices.json
+/scripts/split_qi_after_work_assets.py
+/scripts/split_game_ui_sprites.py
+/output/playwright/qi-after-work-v2-*.png
+/output/playwright/qi-after-work-partial-scene.png
