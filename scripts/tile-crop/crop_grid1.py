@@ -1,12 +1,15 @@
 """
 裁剪 3x3 九宫格图片为 9 张独立 tile 图
-源图：frontend/public/tiles/grid1.png
+源图默认从项目旁的素材归档读取，也可通过第一个参数指定。
 """
 from PIL import Image
 import os
+import sys
+from pathlib import Path
 
-SOURCE     = "frontend/public/tiles/grid1.png"
-OUTPUT_DIR = "frontend/public/tiles"
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT.parent / "个人作品集博客-素材归档/frontend/public/tiles/grid1.png"
+OUTPUT_DIR = ROOT / "frontend/public/tiles"
 OUT_SIZE   = 256
 
 TILES = [
@@ -49,6 +52,8 @@ def crop_grid(source: str, gap: int = GAP, inset: int = INSET):
     print(f"\n完成！9 张 tile 已保存到 {OUTPUT_DIR}/")
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        SOURCE = Path(sys.argv[1])
     if not os.path.exists(SOURCE):
         print(f"找不到源图：{SOURCE}")
     else:

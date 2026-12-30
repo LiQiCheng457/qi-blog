@@ -45,10 +45,19 @@ function wear(i: number) {
   hat.value = i
   localStorage.setItem(hatKey.value, String(i))
 }
+const found = ref<(typeof collectibleItems)[number]>()
+let foundTimer: number
 function reward(id: RoomSpotId) {
   const p = places[id]
   const item = p.loot.find((key) => !discoveredItems.value.includes(key))
-  if (item) state.unlockItem(item)
+  if (item) {
+    state.unlockItem(item)
+    found.value = collectibleItems.find(([key]) => key === item)
+    clearTimeout(foundTimer)
+    foundTimer = window.setTimeout(() => {
+      found.value = undefined
+    }, 2800)
+  }
   state.unlockAchievement('first-action')
   state.addMemory(
     p.name,
@@ -61,9 +70,10 @@ function follow(x: number, force = false) {
   if (!el || (!force && Date.now() - touched < 3500)) return
   const pos = (el.scrollWidth * x) / 100
   const offset = pos - el.scrollLeft - el.clientWidth / 2
-  if (force || Math.abs(offset) > el.clientWidth * 0.1) el.scrollLeft += force ? offset : offset * 0.13
+  if (force || Math.abs(offset) > 2) el.scrollLeft += force ? offset : offset * 0.16
 }
 const { qi, night, light, cycleLight, paused, bubble, floor, visit, pet } = useLife(reward, follow)
+watch(() => qi.target, () => { found.value = undefined })
 watch([panel, legacy], () => (paused.value = !!panel.value || legacy.value), { immediate: true })
 watch(
   legacy,
@@ -73,7 +83,9 @@ watch(
   },
   { flush: 'post' },
 )
-const walking = computed(() => qi.pose === 1 || qi.pose === 2)
+const sleeping = computed(() => qi.pose === 5 || qi.pose === 11)
+const pose = computed(() => (qi.petting && !sleeping.value ? 10 : qi.pose))
+const walking = computed(() => pose.value === 1 || pose.value === 2)
 const hatPos = [
   [51, 18],
   [61, 21],
@@ -81,6 +93,12 @@ const hatPos = [
   [51, 15],
   [46, 14],
   [32, 43],
+  [51, 18],
+  [49, 11],
+  [49, 18],
+  [51, 16],
+  [46, 15],
+  [31, 37],
 ]
 function interact(id?: RoomSpotId) {
   hint.value = false
@@ -125,6 +143,7 @@ onMounted(() => {
   window.addEventListener('keydown', escape)
 })
 onUnmounted(() => {
+  clearTimeout(foundTimer)
   clearTimeout(hintTimer)
   window.removeEventListener('resize', center)
   window.removeEventListener('keydown', escape)
@@ -136,14 +155,29 @@ onUnmounted(() => {
   <div
     v-else
     class="home"
-    :class="{ night, quiet }"
+    :class="{ night, quiet, paused }"
     :style="{ backgroundImage: 'url(' + image(night ? 'night' : 'room') + ')' }"
   >
     <div ref="viewport" class="viewport" @touchmove="touched = Date.now()" @wheel="touched = Date.now()">
-      <div ref="stage" class="stage" @click="clickRoom">
+      <div ref="stage" class="stage" :data-target="qi.target" :data-scene="qi.scene" @click="clickRoom">
         <img class="layer" :src="image('room')" alt="水豚祁的下班小屋" />
         <img class="layer dusk" :class="{ show: night }" :src="image('night')" alt="" />
         <img class="layer fridge" :class="{ show: qi.open }" :src="image('open')" alt="" />
+        <img class="layer delivery" :class="{ show: qi.parcel }" :src="image('events')" alt="" />
+        <img class="layer rainy" :src="image('events')" alt="" />
+        <img class="layer wet-door" :src="image('events')" alt="" />
+        <img class="layer editor" :src="image('events')" alt="" />
+        <div v-if="qi.target === 'window'" class="shower" aria-hidden="true">
+          <i
+            v-for="i in 36"
+            :key="i"
+            :style="{
+              left: 35 + ((i * 37) % 99) * 0.226 + '%',
+              animationDelay: -i * 0.17 + 's',
+              animationDuration: 1 + (i % 5) * 0.27 + 's',
+            }"
+          />
+        </div>
         <i
           v-for="n in 12"
           :key="n"
@@ -175,22 +209,29 @@ onUnmounted(() => {
           :style="{ left: qi.x + '%', top: qi.y + '%' }"
           @click.stop="interact()"
         >
-          <span class="body" :class="{ walking, flip: walking && qi.left, eating: qi.pose === 4 }">
+          <span class="body" :class="{ walking, flip: walking && qi.left, eating: pose === 4 }">
             <span
               class="sprite"
               :style="{
-                backgroundImage: 'url(' + image('qi') + ')',
-                backgroundPosition: (qi.pose % 3) * 50 + '% ' + (qi.pose > 2 ? 100 : 0) + '%',
+                backgroundImage: 'url(' + image(pose >= 6 ? 'actions' : 'qi') + ')',
+                backgroundPosition: (pose % 3) * 50 + '% ' + (pose % 6 > 2 ? 100 : 0) + '%',
               }"
             />
             <i
               v-if="hat"
               class="hat"
               :class="'h' + hat"
-              :style="{ left: hatPos[qi.pose][0] + '%', top: hatPos[qi.pose][1] + '%' }"
+              :style="{ left: hatPos[pose][0] + '%', top: hatPos[pose][1] + '%' }"
             />
+            <img v-if="qi.carry && !qi.petting" class="fruit" :src="icon('orange')" alt="" />
           </span>
-          <span v-if="qi.pose === 5" class="zzz">z Z</span>
+          <span v-if="sleeping" class="zzz">z Z</span>
+          <span v-if="qi.petting || qi.scene === 'sofa'" class="mood" aria-hidden="true">
+            <i v-for="n in 3" :key="n">{{ qi.petting ? '♥' : n === 2 ? '♫' : '♪' }}</i>
+          </span>
+          <span v-if="qi.scene === 'bookshelf' && !qi.petting" class="photos" aria-hidden="true">
+            <img v-for="name in ['room', 'night']" :key="name" :src="image(name)" alt="" />
+          </span>
           <span
             v-if="bubble && !quiet"
             class="bubble"
@@ -199,6 +240,7 @@ onUnmounted(() => {
             >{{ bubble }}</span
           >
         </button>
+        <img v-if="qi.scene === 'desk'" class="layer chair" :src="image(night ? 'night' : 'room')" alt="" />
       </div>
     </div>
     <header v-if="!quiet">
@@ -214,7 +256,10 @@ onUnmounted(() => {
       </svg>
     </button>
     <footer v-if="!quiet">
-      <p v-if="hint">轻点家具，摸摸祁祁<span> · 左右滑动看小屋</span></p>
+      <p v-if="found" class="found" role="status">
+        <img :src="icon(found[0])" alt="" />图鉴新增 · {{ found[1] }}
+      </p>
+      <p v-else-if="hint">轻点家具，摸摸祁祁<span> · 左右滑动看小屋</span></p>
       <nav>
         <button v-for="(tab, i) in tabs" :key="tab" @click="panel = tab">
           <img :src="icon(['backpack', 'mystery-box', 'notepad', 'headphones'][i])" alt="" />{{ tab }}

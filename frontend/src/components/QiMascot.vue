@@ -48,13 +48,15 @@ const base = import.meta.env.BASE_URL
 
 function webpSrc(state: MascotState) {
   const s = stateAlias[state] ?? state
-  return `${base}animations/qi_${s}_${props.size}.webp`
+  const size = s === 'wake' || (props.size === 'large' && s !== 'wave') ? 'medium' : props.size
+  return `${base}animations/qi_${s}_${size}.webp`
 }
 
 // GIF 仅 wake_medium 有对应尺寸，其余 fallback 到 small_transp
 function gifSrc(state: MascotState) {
   const s = stateAlias[state] ?? state
   if (s === 'wake') return `${base}animations/qi_wake_medium.gif`
+  if (s === 'wind') return `${base}animations/qi_wind_small_v2.gif`
   return `${base}animations/qi_${s}_small_transp.gif`
 }
 </script>

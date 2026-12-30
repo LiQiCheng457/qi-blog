@@ -1,12 +1,14 @@
 """
 裁剪第二组 3x3 九宫格图片为 9 张独立 tile 图
-源图：frontend/public/tiles/grid2.png
+源图默认从项目旁的素材归档读取，也可通过第一个参数指定。
 """
 from PIL import Image
 import os, sys
+from pathlib import Path
 
-SOURCE     = "frontend/public/tiles/grid2.png"
-OUTPUT_DIR = "frontend/public/tiles"
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT.parent / "个人作品集博客-素材归档/frontend/public/tiles/grid2.png"
+OUTPUT_DIR = ROOT / "frontend/public/tiles"
 OUT_SIZE   = 256
 
 TILES = [
@@ -33,7 +35,8 @@ def crop(source: str, gap: int = GAP, inset: int = INSET):
     cell_h = (H - gap * 2) // 3
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    for idx, (name, tile_val, label) in enumerate(TILES):
+    # 保留九宫格原始索引，只输出游戏实际引用的两格。
+    for idx, (name, tile_val, label) in enumerate(TILES[:2]):
         row, col = divmod(idx, 3)
         left   = col * (cell_w + gap) + inset
         top    = row * (cell_h + gap) + inset
@@ -46,9 +49,11 @@ def crop(source: str, gap: int = GAP, inset: int = INSET):
         cell.save(path, "PNG")
         print(f"  [{tile_val:>4}] {label:<12} → {path}")
 
-    print(f"\n完成！9 张 tile 已保存到 {OUTPUT_DIR}/")
+    print(f"\n完成！2 张 tile 已保存到 {OUTPUT_DIR}/")
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        SOURCE = Path(sys.argv[1])
     if not os.path.exists(SOURCE):
         print(f"[错误] 找不到 {SOURCE}")
         sys.exit(1)
