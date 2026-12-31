@@ -32,13 +32,30 @@ export function useRoomState(userId: Readonly<Ref<string | number | undefined>>)
     }
   }
 
+  function restore(data: StoredRoomState) {
+    if (
+      !Array.isArray(data.discoveredItems) ||
+      !Array.isArray(data.achievements) ||
+      !Array.isArray(data.memories) ||
+      !data.memories.every((m) => m && typeof m.detail === 'string')
+    )
+      return
+    discoveredItems.value = data.discoveredItems.filter((id) => collectibleItems.some(([key]) => key === id))
+    achievements.value = data.achievements.filter((id) => typeof id === 'string')
+    memories.value = data.memories.slice(0, 30)
+    save()
+  }
+
   function save() {
-    localStorage.setItem(stateKey.value, JSON.stringify({
-      furnitureStates: furnitureStates.value,
-      discoveredItems: discoveredItems.value,
-      memories: memories.value.slice(0, 30),
-      achievements: achievements.value,
-    }))
+    localStorage.setItem(
+      stateKey.value,
+      JSON.stringify({
+        furnitureStates: furnitureStates.value,
+        discoveredItems: discoveredItems.value,
+        memories: memories.value.slice(0, 30),
+        achievements: achievements.value,
+      }),
+    )
   }
 
   function unlockAchievement(id: string) {
@@ -61,7 +78,12 @@ export function useRoomState(userId: Readonly<Ref<string | number | undefined>>)
       id: `${Date.now()}-${Math.random()}`,
       title,
       detail,
-      createdAt: new Date().toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      createdAt: new Date().toLocaleString('zh-CN', {
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
     })
     memories.value = memories.value.slice(0, 30)
     unlockAchievement('first-memory')
@@ -70,5 +92,17 @@ export function useRoomState(userId: Readonly<Ref<string | number | undefined>>)
 
   watch(userId, load)
 
-  return { furnitureStates, discoveredItems, memories, achievements, load, save, unlockAchievement, unlockItem, updateFurniture, addMemory }
+  return {
+    restore,
+    furnitureStates,
+    discoveredItems,
+    memories,
+    achievements,
+    load,
+    save,
+    unlockAchievement,
+    unlockItem,
+    updateFurniture,
+    addMemory,
+  }
 }

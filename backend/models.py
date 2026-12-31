@@ -1,5 +1,5 @@
 from sqlmodel import SQLModel, Field, Column
-from sqlalchemy import Text
+from sqlalchemy import Text, ForeignKey, Integer
 from typing import Optional
 from datetime import datetime
 
@@ -208,3 +208,13 @@ class WishAdminRead(SQLModel):
     is_seed: bool
     resonance_count: int
     created_at: datetime
+
+
+class RoomProfile(SQLModel, table=True):
+    """One private after-work save per authenticated visitor."""
+    __tablename__ = "room_profiles"
+    user_id: int = Field(sa_column=Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True))
+    version: int = 0
+    snapshot: str = Field(default="{}", sa_column=Column(Text, nullable=False))
+    notes: str = Field(default="[]", sa_column=Column(Text, nullable=False))
+    enabled: bool = False
